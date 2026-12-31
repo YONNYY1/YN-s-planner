@@ -1331,6 +1331,41 @@
     })();
   </script>
   <script type="module">
+  (() => {
+    const MAP = {
+      "데일리 플래너": "🗓️",
+      "오늘의 일기": "📓",
+    };
+
+    const applyMobileTabIcons = () => {
+      const isMobile = window.matchMedia("(max-width: 600px)").matches;
+      const targets = document.querySelectorAll("header button, header a, nav button, nav a, [role='tab']");
+
+      targets.forEach((el) => {
+        if (el.querySelector("input, textarea, select")) return;
+        const current = (el.textContent || "").trim();
+        if (!el.dataset.origLabel && MAP[current]) {
+          el.dataset.origLabel = current;
+          el.title = current;
+          el.setAttribute("aria-label", current);
+        }
+        const orig = el.dataset.origLabel;
+        if (!orig || !MAP[orig]) return;
+
+        const nextText = isMobile ? MAP[orig] : orig;
+        if (el.textContent.trim() !== nextText) {
+          el.textContent = nextText;
+        }
+      });
+    };
+
+    window.addEventListener("DOMContentLoaded", applyMobileTabIcons);
+    window.addEventListener("resize", applyMobileTabIcons);
+    new MutationObserver(applyMobileTabIcons).observe(document.body, {
+      childList: true,
+      subtree: true,
+    });
+  })();
     const firebaseConfig = {
       apiKey: "AIzaSyAEBv7ES5rfA5LrIWzCxkgj76peVv5-G30",
       authDomain: "yn-s-planner-d2e9c.firebaseapp.com",
