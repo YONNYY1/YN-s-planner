@@ -1363,7 +1363,6 @@ unsubDoc = onSnapshot(ref, (snap) => {
           const remote = JSON.stringify(snap.data());
           if (localStorage.getItem("minimal_daily_planner_v1") !== remote) {
             localStorage.setItem("minimal_daily_planner_v1", remote);
-            location.reload();
           }
         }
       });
