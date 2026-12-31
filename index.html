@@ -1352,27 +1352,35 @@
 
   let unsubDoc = null;
 
-  onAuthStateChanged(auth, (user) => {
-    if (unsubDoc) { unsubDoc(); unsubDoc = null; }
-    if (user) {
+onAuthStateChanged(auth, (user) => {
+      if (unsubDoc) { unsubDoc(); unsubDoc = null; }
+      if (!user) {
+        btnAuth.textContent = "Google 로그인";
+        window.syncToCloud = null;
+        return;
+      }
       btnAuth.textContent = "로그아웃";
       const ref = doc(db, "planners", user.uid);
-unsubDoc = onSnapshot(ref, (snap) => {
-        if (snap.metadata.hasPendingWrites) return;
-        if (snap.exists()) {
-          const remote = JSON.stringify(snap.data());
-          if (localStorage.getItem("minimal_daily_planner_v1") !== remote) {
-            localStorage.setItem("minimal_daily_planner_v1", remote);
-          }
-        }
-      });
-      window.syncToCloud = (data) => setDoc(ref, data, { merge: true });
-    } else {
-      btnAuth.textContent = "Google 로그인";
-      window.syncToCloud = null;
-    }
-  });
+      let lastCloudJson = "";
 
+      window.syncToCloud = async (data) => {
+        const payload = JSON.stringify(data);
+        if (payload === lastCloudJson) return;
+        lastCloudJson = payload;
+        await setDoc(ref, { data, updatedAt: Date.now() }, { merge: true });
+      };
+
+      unsubDoc = onSnapshot(ref, (snap) => {
+        if (snap.metadata.hasPendingWrites || !snap.exists()) return;
+        const remoteData = snap.data()?.data;
+        if (!remoteData) return;
+        const remoteJson = JSON.stringify(remoteData);
+        if (remoteJson === lastCloudJson) return;
+        lastCloudJson = remoteJson;
+        localStorage.setItem(STORAGE_KEY, remoteJson);
+        if (typeof renderAll === "function") renderAll();
+      });
+    });
   btnAuth?.addEventListener("click", () => {
     auth.currentUser ? signOut(auth) : signInWithPopup(auth, provider);
   });
