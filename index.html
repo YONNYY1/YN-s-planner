@@ -1358,6 +1358,7 @@
       btnAuth.textContent = "로그아웃";
       const ref = doc(db, "planners", user.uid);
 unsubDoc = onSnapshot(ref, (snap) => {
+        if (snap.metadata.hasPendingWrites) return;
         if (snap.exists()) {
           const remote = JSON.stringify(snap.data());
           if (localStorage.getItem("minimal_daily_planner_v1") !== remote) {
