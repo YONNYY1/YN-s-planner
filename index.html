@@ -186,6 +186,7 @@
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
           </svg>
         </button>
+        <button id="btnGoogleAuth" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 dark:bg-white text-white dark:text-zinc-900">Google 로그인</button>
       </div>
     </div>
   </header>
@@ -539,6 +540,7 @@
       const persistData = (silent = false) => {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+          if (window.syncToCloud) window.syncToCloud(appData);
           if (!silent) showSavedState();
         } catch (err) {
           console.error('저장 오류:', err);
@@ -1338,6 +1340,42 @@
       appId: "1:665168426813:web:3ff355688a68f0a38b7754",
       measurementId: "G-8L0T81X5DX"
     };
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+  import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+  import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const provider = new GoogleAuthProvider();
+  const btnAuth = document.getElementById("btnGoogleAuth");
+
+  let unsubDoc = null;
+
+  onAuthStateChanged(auth, (user) => {
+    if (unsubDoc) { unsubDoc(); unsubDoc = null; }
+    if (user) {
+      btnAuth.textContent = "로그아웃";
+      const ref = doc(db, "planners", user.uid);
+unsubDoc = onSnapshot(ref, (snap) => {
+        if (snap.exists()) {
+          const remote = JSON.stringify(snap.data());
+          if (localStorage.getItem("minimal_daily_planner_v1") !== remote) {
+            localStorage.setItem("minimal_daily_planner_v1", remote);
+            location.reload();
+          }
+        }
+      });
+      window.syncToCloud = (data) => setDoc(ref, data, { merge: true });
+    } else {
+      btnAuth.textContent = "Google 로그인";
+      window.syncToCloud = null;
+    }
+  });
+
+  btnAuth?.addEventListener("click", () => {
+    auth.currentUser ? signOut(auth) : signInWithPopup(auth, provider);
+  });
   </script>
 </body>
 </html>
