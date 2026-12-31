@@ -1377,7 +1377,7 @@ onAuthStateChanged(auth, (user) => {
         const remoteJson = JSON.stringify(remoteData);
         if (remoteJson === lastCloudJson) return;
         lastCloudJson = remoteJson;
-        localStorage.setItem(STORAGE_KEY, remoteJson);
+        localStorage.setItem("minimal_daily_planner_v1", remoteJson);
         if (typeof renderAll === "function") renderAll();
       });
     });
